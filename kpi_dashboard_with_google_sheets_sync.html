@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KPI Dashboard – เทคนิคการแพทย์ รพ.ปะเหลียน</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #00ff9d;
+    --danger: #ff4d6d;
+    --warn: #ffd166;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --grid: rgba(0,212,255,0.04);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'IBM Plex Sans Thai', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: 
+      repeating-linear-gradient(0deg, var(--grid) 0px, transparent 1px, transparent 60px),
+      repeating-linear-gradient(90deg, var(--grid) 0px, transparent 1px, transparent 60px);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 10;
+    background: linear-gradient(135deg, #0d1b2e 0%, #0a1628 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex; align-items: center; gap: 16px;
+    flex-wrap: wrap;
+  }
+  .logo-mark {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; color: #0a0f1e;
+    flex-shrink: 0;
+    box-shadow: 0 0 20px rgba(0,212,255,0.35);
+  }
+  .header-text { flex-grow: 1; min-width: 200px; }
+  .header-text h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.01em; }
+  .header-text p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  
+  .header-controls {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .status-badge {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 500;
+    background: rgba(30,45,69,0.5); border: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+  .status-badge.connected {
+    background: rgba(0,255,157,0.1); border-color: rgba(0,255,157,0.3); color: var(--accent2);
+  }
+  .status-badge.local {
+    background: rgba(0,212,255,0.1); border-color: rgba(0,212,255,0.3); color: var(--accent);
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--muted);
+  }
+  .status-badge.connected .status-dot {
+    background: var(--accent2); box-shadow: 0 0 8px var(--accent2);
+    animation: pulse 1.5s infinite;
+  }
+  .status-badge.local .status-dot {
+    background: var(--accent); box-shadow: 0 0 8px var(--accent);
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.3); opacity: 0.5; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .btn-icon {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px; border-radius: 8px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-family: inherit; font-size: 13px; transition: all 0.2s;
+  }
+  .btn-icon:hover {
+    border-color: var(--accent); background: rgba(0,212,255,0.05);
+  }
+  .header-badge {
+    padding: 5px 14px; border-radius: 20px;
+    background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3);
+    font-size: 12px; color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main { position: relative; z-index: 5; padding: 28px 32px; max-width: 1200px; margin: 0 auto; }
+
+  /* ── KPI TARGET CARD ── */
+  .kpi-target-banner {
+    background: linear-gradient(135deg, rgba(0,212,255,0.08), rgba(0,255,157,0.05));
+    border: 1px solid rgba(0,212,255,0.25);
+    border-radius: 14px;
+    padding: 20px 28px;
+    margin-bottom: 28px;
+    display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+  }
+  .kpi-target-banner .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .kpi-target-banner .value { font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 600; color: var(--accent); }
+  .kpi-target-banner .sep { width: 1px; height: 40px; background: var(--border); }
+  @media(max-width: 768px) {
+    .kpi-target-banner .sep { display: none; }
+    .kpi-target-banner > div { flex: 1 1 40%; min-width: 120px; }
+  }
+
+  /* ── STAT CARDS ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px; margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color .2s, transform .2s;
+  }
+  .stat-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .stat-card .sc-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
+  .stat-card .sc-val { font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 600; line-height: 1; }
+  .stat-card .sc-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .sc-good { color: var(--accent2); }
+  .sc-warn { color: var(--warn); }
+  .sc-bad  { color: var(--danger); }
+
+  /* ── SECTION TITLES ── */
+  .section-title {
+    font-size: 13px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--accent);
+    margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── TWO-COL LAYOUT ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+  @media(max-width:800px){ .two-col { grid-template-columns: 1fr; } }
+
+  /* ── FORM CARD ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px; position: relative;
+  }
+  .card h3 { font-size: 15px; font-weight: 600; margin-bottom: 20px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .form-row { margin-bottom: 16px; }
+  .form-row label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .form-row select, .form-row input[type=number], .form-row input[type=text] {
+    width: 100%;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px;
+    color: var(--text); font-family: 'IBM Plex Sans Thai', sans-serif; font-size: 14px;
+    outline: none; transition: border-color .2s;
+  }
+  .form-row select:focus, .form-row input:focus { border-color: var(--accent); }
+  .form-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  
+  .btn-primary {
+    width: 100%; padding: 12px; border-radius: 8px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #0a0f1e; font-weight: 700; font-size: 14px;
+    font-family: 'IBM Plex Sans Thai', sans-serif;
+    transition: opacity .2s, transform .2s; margin-top: 8px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  
+  .btn-danger {
+    padding: 5px 12px; border-radius: 6px; border: 1px solid var(--danger);
+    background: transparent; color: var(--danger); font-size: 12px; cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-danger:hover { background: rgba(255,77,109,0.15); }
+
+  /* ── COMPLETION DASHBOARD ── */
+  .completion-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px; margin-top: 4px;
+  }
+  @media(max-width:600px){ .completion-grid { grid-template-columns: repeat(4,1fr); } }
+  .month-chip {
+    border-radius: 8px; padding: 10px 4px; text-align: center;
+    font-size: 11px; font-weight: 600; border: 1px solid;
+    transition: transform .15s;
+    cursor: default;
+  }
+  .month-chip:hover { transform: scale(1.06); }
+  .month-chip.done   { background: rgba(0,255,157,0.12); border-color: rgba(0,255,157,0.4); color: var(--accent2); }
+  .month-chip.undone { background: rgba(255,77,109,0.08); border-color: rgba(255,77,109,0.3); color: var(--danger); }
+  .month-chip .chip-icon { font-size: 16px; display: block; margin-bottom: 3px; }
+  .progress-bar-wrap { margin-top: 16px; }
+  .progress-bar-track {
+    height: 8px; background: var(--border); border-radius: 99px; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+  }
+  .progress-label { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    text-align: left; padding: 10px 12px;
+    background: var(--surface2); color: var(--muted);
+    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+  tbody tr:hover { background: rgba(0,212,255,0.04); }
+  tbody td { padding: 10px 12px; vertical-align: middle; }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 99px;
+    font-size: 11px; font-weight: 600;
+  }
+  .badge-ok  { background: rgba(0,255,157,0.12); color: var(--accent2); }
+  .badge-fail{ background: rgba(255,77,109,0.12); color: var(--danger); }
+  .badge-warn{ background: rgba(255,209,102,0.12); color: var(--warn); }
+  .rate-num { font-family: 'IBM Plex Mono', monospace; }
+
+  /* ── CHART ── */
+  .chart-area { position: relative; height: 220px; margin-top: 8px; }
+  canvas { display: block; }
+
+  /* ── LOADING SPINNER ── */
+  .card-loader {
+    position: absolute; inset: 0; background: rgba(10,15,30,0.8);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; border-radius: 14px; z-index: 10; opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .card-loader.active { opacity: 1; pointer-events: all; }
+  .spinner {
+    width: 40px; height: 40px; border: 3px solid rgba(0,212,255,0.1);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 28px; right: 28px; z-index: 1000;
+    background: var(--surface2); border: 1px solid var(--accent);
+    color: var(--text); padding: 14px 20px; border-radius: 10px;
+    font-size: 13px; box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    transform: translateY(80px); opacity: 0;
+    transition: transform .3s, opacity .3s;
+    max-width: 300px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ── MODALS (REPLACING WEB CONFIRM) ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(5,8,16,0.85);
+    backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;
+    z-index: 999; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    padding: 20px;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: all; }
+  .modal-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; width: 100%; max-width: 550px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6); transform: translateY(-20px);
+    transition: transform 0.3s; overflow: hidden;
+  }
+  .modal-overlay.active .modal-card { transform: translateY(0); }
+  .modal-header {
+    background: var(--surface2); border-bottom: 1px solid var(--border);
+    padding: 16px 24px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-title { font-size: 16px; font-weight: 600; color: var(--text); }
+  .modal-body { padding: 24px; font-size: 14px; line-height: 1.6; max-height: 70vh; overflow-y: auto; }
+  .modal-footer {
+    border-top: 1px solid var(--border); padding: 16px 24px;
+    display: flex; justify-content: flex-end; gap: 12px;
+  }
+  .btn-secondary {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text); padding: 10px 18px; border-radius: 8px; cursor: pointer;
+    font-family: inherit; font-size: 14px; transition: all 0.2s;
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.05); border-color: var(--muted); }
+  
+  .code-block-wrap {
+    position: relative; background: #070b13; border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px; margin: 12px 0;
+  }
+  .code-block {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8bd5ff;
+    overflow-x: auto; white-space: pre; max-height: 160px;
+  }
+  .btn-copy {
+    position: absolute; top: 8px; right: 8px; background: var(--surface2);
+    border: 1px solid var(--border); color: var(--accent); font-size: 11px;
+    padding: 4px 8px; border-radius: 4px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-copy:hover { background: var(--accent); color: #0a0f1e; }
+
+  .full-col { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">MT</div>
+  <div class="header-text">
+    <h1>KPI Dashboard – เทคนิคการแพทย์</h1>
+    <p>โรงพยาบาลปะเหลียน · ระบบติดตามตัวชี้วัดคุณภาพผ่านคลาวด์</p>
+  </div>
+  <div class="header-controls">
+    <!-- Status Mode Badge -->
+    <div class="status-badge local" id="connectionStatus">
+      <span class="status-dot"></span>
+      <span id="statusText">โหมดออฟไลน์ (Local)</span>
+    </div>
+    <!-- Settings Button -->
+    <button class="btn-icon" onclick="openSettingsModal()" title="ตั้งค่าระบบคลาวด์">
+      <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872l-.1-.34zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"/></svg>
+      ตั้งค่าคลาวด์
+    </button>
+    <!-- Refresh Button -->
+    <button class="btn-icon" id="btnRefresh" onclick="refreshData()" style="display:none;" title="ดึงข้อมูลล่าสุดจาก Google Sheets">
+      <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/></svg>
+      ซิงค์ล่าสุด
+    </button>
+    <div class="header-badge" id="currentYearBadge">ปี 2568</div>
+  </div>
+</header>
+
+<main>
+  <!-- KPI TARGET BANNER -->
+  <div class="kpi-target-banner">
+    <div>
+      <div class="label">KPI</div>
+      <div class="value">อัตราการรายงานผลผิดพลาด</div>
+    </div>
+    <div class="sep"></div>
+    <div>
+      <div class="label">เป้าหมาย</div>
+      <div class="value">&lt; 3 ครั้ง</div>
+    </div>
+    <div class="sep"></div>
+    <div>
+      <div class="label">ต่อจำนวนรายงาน</div>
+      <div class="value">1,000 รายงาน</div>
+    </div>
+    <div class="sep"></div>
+    <div>
+      <div class="label">ตัวชี้วัด</div>
+      <div class="value" style="font-size:14px; color:var(--muted)">(ครั้งผิดพลาด ÷ รายงานทั้งหมด) × 1,000</div>
+    </div>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="stats-grid" id="statsGrid">
+    <!-- filled by JS -->
+  </div>
+
+  <!-- COMPLETION + FORM -->
+  <div class="two-col">
+    <!-- DATA ENTRY FORM -->
+    <div class="card" id="formCard">
+      <div class="card-loader" id="formLoader">
+        <div class="spinner"></div>
+        <div style="font-size:12px;color:var(--accent);">กำลังส่งข้อมูลไปยัง Google Sheets...</div>
+      </div>
+      <h3>📋 บันทึกข้อมูลรายเดือน</h3>
+      <div class="form-row">
+        <label>ปีงบประมาณ</label>
+        <select id="selYear"></select>
+      </div>
+      <div class="form-row">
+        <label>เดือน</label>
+        <select id="selMonth">
+          <option value="0">ตุลาคม</option><option value="1">พฤศจิกายน</option>
+          <option value="2">ธันวาคม</option><option value="3">มกราคม</option>
+          <option value="4">กุมภาพันธ์</option><option value="5">มีนาคม</option>
+          <option value="6">เมษายน</option><option value="7">พฤษภาคม</option>
+          <option value="8">มิถุนายน</option><option value="9">กรกฎาคม</option>
+          <option value="10">สิงหาคม</option><option value="11">กันยายน</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>จำนวนรายงานผลทั้งหมด (ครั้ง)</label>
+        <input type="number" id="inpTotal" min="0" placeholder="เช่น 1200">
+        <div class="form-hint">รวมรายงานผลทุกประเภทในเดือนนั้น</div>
+      </div>
+      <div class="form-row">
+        <label>จำนวนรายงานผลผิดพลาด (ครั้ง)</label>
+        <input type="number" id="inpErrors" min="0" placeholder="เช่น 2">
+        <div class="form-hint">รายงานผลที่ต้องแก้ไข / คลาดเคลื่อน</div>
+      </div>
+      <div class="form-row">
+        <label>หมายเหตุ (ถ้ามี)</label>
+        <input type="text" id="inpNote" placeholder="เช่น ช่วงวันหยุดยาว">
+      </div>
+      <button class="btn-primary" id="btnSave" onclick="saveEntry()">
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" style="margin-top:-2px;"><path d="M11 2H9v3h2V2Z"/><path d="M1.5 0h11.586a1.5 1.5 0 0 1 1.06.44l1.415 1.414A1.5 1.5 0 0 1 16 4.379V14.5a1.5 1.5 0 0 1-1.5 1.5H1.5A1.5 1.5 0 0 1 0 14.5V1.5A1.5 1.5 0 0 1 1.5 0ZM1 1.5v13a.5.5 0 0 0 .5.5H2v-4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v4h.5a.5.5 0 0 0 .5-.5V4.379a.5.5 0 0 0-.146-.353l-1.414-1.414a.5.5 0 0 0-.354-.146H13.5V5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V1.5ZM3 1h5v4H3V1Zm5 10H4v4h4v-4Z"/></svg>
+        💾 บันทึกข้อมูล
+      </button>
+    </div>
+
+    <!-- COMPLETION STATUS -->
+    <div class="card">
+      <h3>📅 สถานะการบันทึกข้อมูล</h3>
+      <div class="completion-grid" id="completionGrid"></div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-track"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+        <div class="progress-label" id="progressLabel">–</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHART FULL WIDTH -->
+  <div class="card" style="margin-bottom:28px;">
+    <div class="section-title">แนวโน้มอัตราการรายงานผลผิดพลาด (ต่อ 1,000 รายงาน)</div>
+    <div class="chart-area">
+      <canvas id="trendChart"></canvas>
+    </div>
+  </div>
+
+  <!-- DATA TABLE FULL WIDTH -->
+  <div class="card" id="tableCard">
+    <div class="card-loader" id="tableLoader">
+      <div class="spinner"></div>
+      <div style="font-size:12px;color:var(--accent);" id="loaderText">กำลังโหลดข้อมูล...</div>
+    </div>
+    <div class="section-title">ตารางข้อมูลรายละเอียด
+      <select id="selYearFilter" style="margin-left:auto;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:4px 10px;border-radius:6px;font-size:12px;" onchange="render()"></select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>เดือน</th>
+            <th>รายงานทั้งหมด</th>
+            <th>รายงานผิดพลาด</th>
+            <th>อัตรา (/1,000)</th>
+            <th>สถานะ</th>
+            <th>หมายเหตุ</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="dataTable"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- TOAST NOTIFICATION -->
+<div id="toast"></div>
+
+<!-- MODAL: GOOGLE SHEETS SETTINGS -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ ตั้งค่าคลาวด์ (Google Sheets Sync)</div>
+      <button class="btn-icon" onclick="closeSettingsModal()" style="padding: 4px 8px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>Google Apps Script Web App URL</label>
+        <input type="text" id="inpSheetUrl" placeholder="https://script.google.com/macros/s/.../exec">
+        <div class="form-hint" style="color:var(--accent)">* วาง URL ของ Web App เพื่อซิงค์ข้อมูลลง Spreadsheet โดยตรง</div>
+      </div>
+      
+      <div style="margin-top:20px; border-top: 1px solid var(--border); padding-top:15px;">
+        <h4 style="font-size:13px; color:var(--text); margin-bottom:8px;">💡 ขั้นตอนการเชื่อมต่อกับ Google Sheet:</h4>
+        <ol style="padding-left:16px; font-size:12px; color:var(--muted); line-height:1.7;">
+          <li>เปิดไฟล์ Google Sheet ฐานข้อมูลขึ้นมา</li>
+          <li>คลิกเมนู <strong>ส่วนขยาย (Extensions)</strong> &gt; <strong>Apps Script</strong></li>
+          <li>ลบโค้ดเดิมทิ้ง และนำโค้ดด้านล่างนี้ไปวางแทนที่:</li>
+        </ol>
+        
+        <div class="code-block-wrap">
+          <button class="btn-copy" onclick="copyScriptCode()">คัดลอกโค้ด</button>
+          <div class="code-block" id="scriptCodeBlock">function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  var data = sheet.getDataRange().getValues();
+  var result = {};
+  for(var i = 1; i < data.length; i++) {
+    var year = data[i][0];
+    var monthName = data[i][1];
+    var total = data[i][2];
+    var errors = data[i][3];
+    var note = data[i][6];
+    var updatedAt = data[i][7];
+    
+    var mIndex = getMonthIndex(monthName);
+    if(mIndex !== -1) {
+      result[year + "_" + mIndex] = {
+        year: parseInt(year),
+        month: mIndex,
+        total: parseInt(total),
+        errors: parseInt(errors),
+        note: note,
+        updatedAt: updatedAt
+      };
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    var params = JSON.parse(e.postData.contents);
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    
+    if (params.action === 'delete') {
+      var data = sheet.getDataRange().getValues();
+      var deleted = false;
+      for (var i = data.length - 1; i >= 1; i--) {
+        var mIndex = getMonthIndex(data[i][1]);
+        if (parseInt(data[i][0]) === parseInt(params.year) && mIndex === parseInt(params.month)) {
+          sheet.deleteRow(i + 1);
+          deleted = true;
+        }
+      }
+      return ContentService.createTextOutput(JSON.stringify({success: true, deleted: deleted}))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    
+    // Action Save / Update
+    var data = sheet.getDataRange().getValues();
+    var foundIndex = -1;
+    var mName = getMonthName(params.month);
+    
+    for (var i = 1; i < data.length; i++) {
+      var mIndex = getMonthIndex(data[i][1]);
+      if (parseInt(data[i][0]) === parseInt(params.year) && mIndex === parseInt(params.month)) {
+        foundIndex = i + 1;
+        break;
+      }
+    }
+    
+    var rate = params.total > 0 ? (params.errors / params.total * 1000) : 0;
+    var status = rate < 3 ? 'ผ่าน' : 'ไม่ผ่าน';
+    var timestamp = new Date().toISOString();
+    
+    if (foundIndex !== -1) {
+      sheet.getRange(foundIndex, 3, 1, 6).setValues([[
+        params.total,
+        params.errors,
+        rate,
+        status,
+        params.note,
+        timestamp
+      ]]);
+    } else {
+      sheet.appendRow([
+        params.year,
+        mName,
+        params.total,
+        params.errors,
+        rate,
+        status,
+        params.note,
+        timestamp
+      ]);
+    }
+    return ContentService.createTextOutput(JSON.stringify({success: true}))
+      .setMimeType(ContentService.MimeType.JSON);
+      
+  } catch(err) {
+    return ContentService.createTextOutput(JSON.stringify({success: false, error: err.message}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function getMonthName(index) {
+  var m = ['ตุลาคม','พฤศจิกายน','ธันวาคม','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน'];
+  return m[index];
+}
+
+function getMonthIndex(name) {
+  var m = ['ตุลาคม','พฤศจิกายน','ธันวาคม','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน'];
+  return m.indexOf(name);
+}</div>
+        </div>
+
+        <ol start="4" style="padding-left:16px; font-size:12px; color:var(--muted); line-height:1.7;">
+          <li>กดไอคอน **บันทึกโครงงาน (Save)**</li>
+          <li>คลิกปุ่ม **การทำให้ใช้งานได้ (Deploy)** &gt; **การทำให้ใช้งานได้ใหม่ (New deployment)**</li>
+          <li>เลือกประเภทการปรับใช้เป็น **เว็บแอป (Web app)**</li>
+          <li>ตั้งค่า:
+            <ul style="padding-left:14px; list-style-type:circle;">
+              <li>เรียกใช้งานในฐานะ: **ฉัน (อีเมลของคุณ)**</li>
+              <li>ผู้มีสิทธิ์เข้าถึง: **ทุกคน (Anyone)** (เพื่อให้เว็บบอร์ดส่งค่าเข้าได้โดยปลอดภัย)</li>
+            </ul>
+          </li>
+          <li>กดปุ่ม **การทำให้ใช้งานได้ (Deploy)** และคัดลอก **URL ของเว็บแอป** นำมาวางที่ช่องด้านบนในหน้านี้</li>
+        </ol>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeSettingsModal()">ยกเลิก</button>
+      <button class="btn-primary" onclick="saveSettings()" style="width:auto; margin-top:0;">💾 บันทึกตั้งค่าเชื่อมต่อ</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CUSTOM CONFIRMATION (REPLACING WEB CONFIRM) -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-card" style="max-width: 400px;">
+    <div class="modal-header" style="background: rgba(255,77,109,0.05); border-bottom: 1px solid rgba(255,77,109,0.2);">
+      <div class="modal-title" style="color:var(--danger)">⚠️ ยืนยันการลบข้อมูล</div>
+      <button class="btn-icon" onclick="closeConfirmModal()" style="padding: 4px 8px;">✕</button>
+    </div>
+    <div class="modal-body" id="confirmModalBody" style="text-align: center; padding: 30px 24px;">
+      ต้องการลบข้อมูลของเดือนนี้อย่างถาวรใช่หรือไม่?
+    </div>
+    <div class="modal-footer" style="justify-content: center; gap:16px;">
+      <button class="btn-secondary" onclick="closeConfirmModal()">ยกเลิก</button>
+      <button class="btn-primary" id="btnConfirmDelete" style="width:auto; margin-top:0; background:var(--danger); color:var(--text);">🗑️ ใช่, ลบข้อมูล</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── CONSTANTS ── */
+const MONTHS_TH = ['ตุลาคม','พฤศจิกายน','ธันวาคม','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน'];
+const MONTHS_SHORT = ['ต.ค.','พ.ย.','ธ.ค.','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.'];
+const TARGET = 3; // per 1000
+const LOCAL_STORAGE_KEY = 'kpi_mt_palian_v2';
+const SETTING_URL_KEY = 'kpi_mt_palian_sheet_url';
+
+let globalData = {};
+let activeMode = 'local'; // 'local' or 'sheet'
+let sheetApiUrl = '';
+
+/* ── MODAL CONTROLLERS ── */
+function openSettingsModal() {
+  document.getElementById('inpSheetUrl').value = localStorage.getItem(SETTING_URL_KEY) || '';
+  document.getElementById('settingsModal').classList.add('active');
+}
+function closeSettingsModal() {
+  document.getElementById('settingsModal').classList.remove('active');
+}
+
+let onConfirmAction = null;
+function openConfirmModal(message, callback) {
+  document.getElementById('confirmModalBody').textContent = message;
+  onConfirmAction = callback;
+  document.getElementById('confirmModal').classList.add('active');
+}
+function closeConfirmModal() {
+  document.getElementById('confirmModal').classList.remove('active');
+  onConfirmAction = null;
+}
+document.getElementById('btnConfirmDelete').addEventListener('click', () => {
+  if (onConfirmAction) onConfirmAction();
+  closeConfirmModal();
+});
+
+/* ── INIT ON LOAD ── */
+window.onload = function() {
+  initializeSystem();
+}
+
+function initializeSystem() {
+  populateYearSelects();
+  
+  // Load settings
+  sheetApiUrl = localStorage.getItem(SETTING_URL_KEY) || '';
+  if (sheetApiUrl.trim()) {
+    activeMode = 'sheet';
+    updateConnectionStatusUI(true);
+    fetchDataFromSheet();
+  } else {
+    activeMode = 'local';
+    updateConnectionStatusUI(false);
+    globalData = loadLocalData();
+    render();
+  }
+}
+
+function updateConnectionStatusUI(isConnected) {
+  const badge = document.getElementById('connectionStatus');
+  const txt = document.getElementById('statusText');
+  const btnRefresh = document.getElementById('btnRefresh');
+  
+  if (isConnected) {
+    badge.className = 'status-badge connected';
+    txt.textContent = 'เชื่อมต่อ Google Sheets';
+    btnRefresh.style.display = 'flex';
+  } else {
+    badge.className = 'status-badge local';
+    txt.textContent = 'โหมดออฟไลน์ (Local)';
+    btnRefresh.style.display = 'none';
+  }
+}
+
+/* ── GOOGLE SHEETS API OPERATIONS ── */
+function saveSettings() {
+  const url = document.getElementById('inpSheetUrl').value.trim();
+  if (url) {
+    localStorage.setItem(SETTING_URL_KEY, url);
+    sheetApiUrl = url;
+    activeMode = 'sheet';
+    updateConnectionStatusUI(true);
+    showToast('⚙️ บันทึกการตั้งค่าการซิงค์เรียบร้อย');
+    closeSettingsModal();
+    fetchDataFromSheet();
+  } else {
+    localStorage.removeItem(SETTING_URL_KEY);
+    sheetApiUrl = '';
+    activeMode = 'local';
+    updateConnectionStatusUI(false);
+    showToast('🔌 กลับสู่โหมดออฟไลน์ (Local)');
+    closeSettingsModal();
+    globalData = loadLocalData();
+    render();
+  }
+}
+
+function fetchDataFromSheet() {
+  if (!sheetApiUrl) return;
+  setLoaders(true, "กำลังโหลดจาก Google Sheets...");
+  
+  // Use a fallback to local cache first
+  const cached = loadLocalData();
+  if (Object.keys(cached).length > 0) {
+    globalData = cached;
+    render();
+  }
+  
+  fetch(sheetApiUrl)
+    .then(res => res.json())
+    .then(cloudData => {
+      globalData = cloudData;
+      // Also cache to local for offline capabilities
+      saveLocalData(cloudData);
+      render();
+      showToast('☁️ ซิงค์ข้อมูลล่าสุดจากคลาวด์แล้ว');
+    })
+    .catch(err => {
+      console.error(err);
+      showToast('⚠️ ดึงข้อมูลคลาวด์ไม่สำเร็จ ดึงแคชในเครื่องขึ้นแทน');
+      globalData = loadLocalData();
+      render();
+    })
+    .finally(() => {
+      setLoaders(false);
+    });
+}
+
+function refreshData() {
+  fetchDataFromSheet();
+}
+
+function setLoaders(isActive, text = "กำลังประมวลผล...") {
+  const fL = document.getElementById('formLoader');
+  const tL = document.getElementById('tableLoader');
+  const btnS = document.getElementById('btnSave');
+  const lTxt = document.getElementById('loaderText');
+  
+  if (lTxt) lTxt.textContent = text;
+  
+  if (isActive) {
+    fL.classList.add('active');
+    tL.classList.add('active');
+    btnS.disabled = true;
+  } else {
+    fL.classList.remove('active');
+    tL.classList.remove('active');
+    btnS.disabled = false;
+  }
+}
+
+function copyScriptCode() {
+  const code = document.getElementById('scriptCodeBlock').innerText;
+  const tempInput = document.createElement('textarea');
+  tempInput.value = code;
+  document.body.appendChild(tempInput);
+  tempInput.select();
+  document.execCommand('copy');
+  document.body.removeChild(tempInput);
+  showToast('📋 คัดลอกสคริปต์ไปยังคลิปบอร์ดแล้ว');
+}
+
+/* ── STORAGE HELPERS ── */
+function loadLocalData() {
+  try { return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY)) || {}; } catch { return {}; }
+}
+function saveLocalData(d) { 
+  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(d)); 
+}
+
+function getKey(year, month) { return `${year}_${month}`; }
+function calcRate(errors, total) { return total > 0 ? (errors / total * 1000) : null; }
+
+/* ── YEAR HELPERS ── */
+function currentFiscalYear() {
+  const now = new Date();
+  const y = now.getFullYear() + 543;
+  return now.getMonth() >= 9 ? y + 1 : y; // Oct onward = next FY
+}
+function buildYearOptions() {
+  const cur = currentFiscalYear();
+  const years = [];
+  for (let y = cur - 3; y <= cur + 1; y++) years.push(y);
+  return years;
+}
+function populateYearSelects() {
+  const years = buildYearOptions();
+  const cur = currentFiscalYear();
+  [document.getElementById('selYear'), document.getElementById('selYearFilter')].forEach(sel => {
+    sel.innerHTML = '';
+    years.forEach(y => {
+      const o = document.createElement('option');
+      o.value = y; o.textContent = `ปีงบประมาณ ${y}`;
+      if (y === cur) o.selected = true;
+      sel.appendChild(o);
+    });
+  });
+  document.getElementById('currentYearBadge').textContent = `ปี ${cur}`;
+  // pre-select current month
+  const now = new Date();
+  document.getElementById('selMonth').value = now.getMonth() >= 9 ? now.getMonth() - 9 : now.getMonth() + 3;
+}
+
+/* ── SAVE ENTRY ── */
+function saveEntry() {
+  const year = +document.getElementById('selYear').value;
+  const month = +document.getElementById('selMonth').value;
+  const total = +document.getElementById('inpTotal').value;
+  const errors = +document.getElementById('inpErrors').value;
+  const note = document.getElementById('inpNote').value.trim();
+
+  if (!total || total <= 0) return showToast('⚠️ กรุณากรอกจำนวนรายงานทั้งหมด');
+  if (errors < 0 || errors > total) return showToast('⚠️ จำนวนผิดพลาดต้องอยู่ระหว่าง 0 – รายงานทั้งหมด');
+
+  const entry = { 
+    year, 
+    month, 
+    total, 
+    errors, 
+    note, 
+    updatedAt: new Date().toISOString() 
+  };
+
+  if (activeMode === 'sheet' && sheetApiUrl) {
+    setLoaders(true, "กำลังบันทึกลง Google Sheets...");
+    fetch(sheetApiUrl, {
+      method: 'POST',
+      redirect: 'follow',
+      body: JSON.stringify(entry)
+    })
+    .then(res => res.json())
+    .then(res => {
+      if (res.success) {
+        showToast(`✅ บันทึก ${MONTHS_TH[month]} ${year} ขึ้น Google Sheet เรียบร้อย`);
+        // Clear forms
+        clearForm();
+        // Refetch newest
+        fetchDataFromSheet();
+      } else {
+        throw new Error(res.error || 'Unknown Error');
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      showToast('⚠️ ส่งขึ้นสเปรดชีตล้มเหลว บันทึกเซฟไว้ในเครื่องชั่วคราว');
+      saveToLocalCache(year, month, entry);
+    })
+    .finally(() => {
+      setLoaders(false);
+    });
+  } else {
+    saveToLocalCache(year, month, entry);
+  }
+}
+
+function saveToLocalCache(year, month, entry) {
+  const data = loadLocalData();
+  data[getKey(year, month)] = entry;
+  saveLocalData(data);
+  globalData = data;
+  showToast(`✅ บันทึก ${MONTHS_TH[month]} ${year} ลงเครื่องเรียบร้อย`);
+  clearForm();
+  render();
+}
+
+function clearForm() {
+  document.getElementById('inpTotal').value = '';
+  document.getElementById('inpErrors').value = '';
+  document.getElementById('inpNote').value = '';
+}
+
+/* ── DELETE ── */
+function deleteEntry(year, month) {
+  openConfirmModal(`คุณมั่นใจไหมว่าต้องการลบข้อมูลเดือน ${MONTHS_TH[month]} ปีงบประมาณ ${year} ?`, () => {
+    if (activeMode === 'sheet' && sheetApiUrl) {
+      setLoaders(true, "กำลังขอลบจาก Google Sheets...");
+      fetch(sheetApiUrl, {
+        method: 'POST',
+        redirect: 'follow',
+        body: JSON.stringify({ action: 'delete', year, month })
+      })
+      .then(res => res.json())
+      .then(res => {
+        if (res.success) {
+          showToast('🗑️ ลบข้อมูลใน Google Sheet สำเร็จ');
+          fetchDataFromSheet();
+        } else {
+          throw new Error(res.error || 'Delete failed');
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        showToast('⚠️ ลบบนเซิร์ฟเวอร์ไม่สำเร็จ ลบตัวดึงข้อมูลแบบออฟไลน์ในเครื่องแทน');
+        deleteFromLocalCache(year, month);
+      })
+      .finally(() => {
+        setLoaders(false);
+      });
+    } else {
+      deleteFromLocalCache(year, month);
+    }
+  });
+}
+
+function deleteFromLocalCache(year, month) {
+  const data = loadLocalData();
+  delete data[getKey(year, month)];
+  saveLocalData(data);
+  globalData = data;
+  showToast('🗑️ ลบข้อมูลในเครื่องเรียบร้อย');
+  render();
+}
+
+/* ── RENDER SYSTEM ── */
+function render() {
+  const filterYear = +document.getElementById('selYearFilter').value || currentFiscalYear();
+
+  // Gather this year's entries
+  const entries = MONTHS_TH.map((_, m) => {
+    const e = globalData[getKey(filterYear, m)];
+    return e ? { ...e, rate: calcRate(e.errors, e.total) } : null;
+  });
+
+  renderStats(entries);
+  renderCompletion(entries, filterYear);
+  renderTable(entries, filterYear);
+  renderChart(entries);
+}
+
+/* ── STATS ── */
+function renderStats(entries) {
+  const done = entries.filter(Boolean).length;
+  const allRates = entries.filter(e => e && e.rate !== null).map(e => e.rate);
+  const avg = allRates.length ? (allRates.reduce((a,b)=>a+b,0)/allRates.length) : null;
+  const max = allRates.length ? Math.max(...allRates) : null;
+  const latestEntry = [...entries].reverse().find(Boolean);
+
+  const statsData = [
+    { label: 'เดือนที่บันทึกแล้ว', val: `${done}/12`, sub: `เดือน`, cls: done===12?'sc-good':done>=6?'sc-warn':'sc-bad' },
+    { label: 'อัตราเฉลี่ย (/1,000)', val: avg !== null ? avg.toFixed(2) : '–', sub: `เป้า < ${TARGET}`, cls: avg!==null?(avg<TARGET?'sc-good':'sc-bad'):'sc-muted' },
+    { label: 'อัตราสูงสุด (/1,000)', val: max !== null ? max.toFixed(2) : '–', sub: 'ในปีนี้', cls: max!==null?(max<TARGET?'sc-good':'sc-bad'):'sc-muted' },
+    { label: 'เดือนล่าสุด', val: latestEntry ? MONTHS_SHORT[latestEntry.month] : '–', sub: latestEntry ? `อัตรา ${latestEntry.rate!==null?latestEntry.rate.toFixed(2):'–'}` : 'ยังไม่มีข้อมูล', cls: '' },
+  ];
+
+  document.getElementById('statsGrid').innerHTML = statsData.map(s => `
+    <div class="stat-card">
+      <div class="sc-label">${s.label}</div>
+      <div class="sc-val ${s.cls}">${s.val}</div>
+      <div class="sc-sub">${s.sub}</div>
+    </div>
+  `).join('');
+}
+
+/* ── COMPLETION GRID ── */
+function renderCompletion(entries, year) {
+  const grid = document.getElementById('completionGrid');
+  grid.innerHTML = entries.map((e, i) => `
+    <div class="month-chip ${e ? 'done' : 'undone'}" title="${e ? `อัตรา: ${e.rate!==null?e.rate.toFixed(2):'–'}` : 'ยังไม่บันทึก'}">
+      <span class="chip-icon">${e ? '✅' : '⭕'}</span>
+      ${MONTHS_SHORT[i]}
+    </div>
+  `).join('');
+
+  const done = entries.filter(Boolean).length;
+  const pct = Math.round(done / 12 * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `บันทึกครบ ${done} จาก 12 เดือน (${pct}%)`;
+}
+
+/* ── TABLE ── */
+function renderTable(entries, year) {
+  const tbody = document.getElementById('dataTable');
+  const rows = entries.map((e, m) => {
+    if (!e) return `
+      <tr>
+        <td>${MONTHS_TH[m]}</td>
+        <td colspan="5" style="color:var(--muted);font-size:12px;">ยังไม่ได้บันทึกข้อมูล</td>
+        <td></td>
+      </tr>`;
+    const r = e.rate;
+    const status = r === null ? '–' : r < TARGET ? `<span class="badge badge-ok">ผ่าน</span>` : `<span class="badge badge-fail">ไม่ผ่าน</span>`;
+    const rateCls = r !== null ? (r < TARGET ? 'sc-good' : 'sc-bad') : '';
+    return `
+      <tr>
+        <td>${MONTHS_TH[m]}</td>
+        <td>${e.total.toLocaleString()}</td>
+        <td>${e.errors}</td>
+        <td class="rate-num ${rateCls}">${r !== null ? r.toFixed(2) : '–'}</td>
+        <td>${status}</td>
+        <td style="color:var(--muted);font-size:12px;">${e.note || '–'}</td>
+        <td><button class="btn-danger" onclick="deleteEntry(${year},${m})">ลบ</button></td>
+      </tr>`;
+  }).join('');
+  tbody.innerHTML = rows;
+}
+
+/* ── CHART ── */
+function renderChart(entries) {
+  const canvas = document.getElementById('trendChart');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.parentElement.clientWidth;
+  canvas.height = 220;
+
+  const w = canvas.width, h = canvas.height;
+  const pad = { top: 20, right: 20, bottom: 40, left: 50 };
+  const plotW = w - pad.left - pad.right;
+  const plotH = h - pad.top - pad.bottom;
+
+  const rates = entries.map(e => e && e.rate !== null ? e.rate : null);
+  const validRates = rates.filter(r => r !== null);
+  const maxVal = validRates.length ? Math.max(...validRates, TARGET + 1) : TARGET + 2;
+  const minVal = 0;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Background subtle grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = pad.top + plotH - (i / 5) * plotH;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + plotW, y); ctx.stroke();
+  }
+
+  // TARGET line
+  const targetY = pad.top + plotH - ((TARGET - minVal) / (maxVal - minVal)) * plotH;
+  ctx.setLineDash([6, 4]);
+  ctx.strokeStyle = 'rgba(255,77,109,0.7)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad.left, targetY); ctx.lineTo(pad.left + plotW, targetY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,77,109,0.8)';
+  ctx.font = '11px IBM Plex Mono, monospace';
+  ctx.fillText(`เป้าหมาย < ${TARGET}`, pad.left + 6, targetY - 6);
+
+  // X positions for each month
+  const xStep = plotW / 11;
+  const points = rates.map((r, i) => ({
+    x: pad.left + i * xStep,
+    y: r !== null ? pad.top + plotH - ((r - minVal) / (maxVal - minVal)) * plotH : null,
+    r
+  }));
+
+  // Area fill under curve
+  const validPts = points.filter(p => p.y !== null);
+  if (validPts.length >= 2) {
+    const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
+    grad.addColorStop(0, 'rgba(0,212,255,0.25)');
+    grad.addColorStop(1, 'rgba(0,212,255,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(validPts[0].x, pad.top + plotH);
+    validPts.forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.lineTo(validPts[validPts.length-1].x, pad.top + plotH);
+    ctx.closePath(); ctx.fill();
+
+    // Line
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(0,212,255,0.9)';
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    validPts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.stroke();
+  }
+
+  // Dots
+  points.forEach(p => {
+    if (p.y === null) return;
+    const col = p.r < TARGET ? '#00ff9d' : '#ff4d6d';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.strokeStyle = '#0a0f1e';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // value label
+    ctx.fillStyle = col;
+    ctx.font = 'bold 11px IBM Plex Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.r.toFixed(1), p.x, p.y - 10);
+  });
+
+  // X axis labels
+  ctx.fillStyle = '#64748b'; ctx.font = '11px IBM Plex Sans Thai, sans-serif';
+  ctx.textAlign = 'center';
+  MONTHS_SHORT.forEach((m, i) => {
+    ctx.fillText(m, pad.left + i * xStep, pad.top + plotH + 20);
+  });
+
+  // Y axis labels
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const val = minVal + (maxVal - minVal) * i / 4;
+    const y = pad.top + plotH - (val / (maxVal - minVal)) * plotH;
+    ctx.fillStyle = '#64748b'; ctx.font = '11px IBM Plex Mono, monospace';
+    ctx.fillText(val.toFixed(1), pad.left - 8, y + 4);
+  }
+}
+
+/* ── TOAST ── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+/* ── RESIZE EVENT ── */
+window.addEventListener('resize', () => {
+  const filterYear = +document.getElementById('selYearFilter').value || currentFiscalYear();
+  const entries = MONTHS_TH.map((_, m) => {
+    const e = globalData[getKey(filterYear, m)];
+    return e ? { ...e, rate: calcRate(e.errors, e.total) } : null;
+  });
+  renderChart(entries);
+});
+
+document.getElementById('selYearFilter').addEventListener('change', render);
+</script>
+</body>
+</html>
